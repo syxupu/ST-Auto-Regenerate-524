@@ -1,0 +1,15 @@
+{
+  "name": "st-auto-regenerate-524",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "repository": "https://github.com/syxupu/ST-Auto-Regenerate-524",
+  "scripts": {
+    "check": "node --check index.js && node --check lib/fetch-interceptor.js && node --check lib/retry-controller.js && node --check lib/sse-524.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

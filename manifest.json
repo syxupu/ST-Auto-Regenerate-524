@@ -1,0 +1,12 @@
+{
+  "display_name": "Auto Regenerate on 524",
+  "loading_order": 999,
+  "requires": [],
+  "optional": [],
+  "js": "index.js",
+  "author": "syxupu",
+  "version": "1.0.0",
+  "homePage": "https://github.com/syxupu/ST-Auto-Regenerate-524",
+  "auto_update": true,
+  "minimum_client_version": "1.14.0"
+}
