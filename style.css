@@ -1,0 +1,91 @@
+#auto_regenerate_524_settings .ar524-content {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+}
+
+#auto_regenerate_524_settings .ar524-check-row,
+#auto_regenerate_524_settings .ar524-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+#auto_regenerate_524_settings .ar524-row {
+    justify-content: space-between;
+}
+
+#auto_regenerate_524_settings .ar524-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+#auto_regenerate_524_settings .ar524-status {
+    border: 1px solid var(--SmartThemeBorderColor);
+    border-radius: 6px;
+    padding: 8px 10px;
+    background: color-mix(in srgb, var(--SmartThemeBlurTintColor) 65%, transparent);
+}
+
+#auto_regenerate_524_settings .ar524-status-main {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+#auto_regenerate_524_settings .ar524-status-elapsed {
+    margin-top: 3px;
+    font-size: 0.9em;
+    opacity: 0.85;
+}
+
+#auto_regenerate_524_settings .ar524-status[data-phase='countdown'] {
+    border-color: var(--SmartThemeQuoteColor);
+}
+
+#auto_regenerate_524_settings .ar524-status[data-phase='generating'] {
+    border-color: var(--SmartThemeEmColor);
+}
+
+#auto_regenerate_524_settings .ar524-number,
+#auto_regenerate_524_settings .ar524-language {
+    box-sizing: border-box;
+    flex: 0 1 170px;
+    min-width: 90px;
+}
+
+#auto_regenerate_524_settings .ar524-number {
+    max-width: 48%;
+}
+
+#auto_regenerate_524_settings .ar524-language {
+    flex-basis: 190px;
+    max-width: 60%;
+}
+
+#auto_regenerate_524_settings .ar524-help,
+#auto_regenerate_524_settings .ar524-warning {
+    font-size: 0.85em;
+    line-height: 1.35;
+    opacity: 0.8;
+}
+
+#auto_regenerate_524_settings .ar524-warning {
+    margin-top: 3px;
+    color: var(--SmartThemeQuoteColor);
+}
+
+@media (max-width: 720px) {
+    #auto_regenerate_524_settings .ar524-row {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    #auto_regenerate_524_settings .ar524-number,
+    #auto_regenerate_524_settings .ar524-language {
+        flex-basis: auto;
+        width: 100%;
+        max-width: none;
+    }
+}

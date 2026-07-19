@@ -75,6 +75,12 @@ test('detects a structured 524 split across arbitrary chunks and fails the strea
     assert.equal(marks, 1);
 });
 
+test('passes a structured 524 through when the controller declines it', async () => {
+    const source = 'data: {"error":{"status":524}}\n\n';
+    const wrapped = wrapSseResponseFor524(responseFromChunks([source]), () => false);
+    assert.equal(await readText(wrapped), source);
+});
+
 test('creates a controlled failed SSE stream for a direct HTTP 524', async () => {
     const original = new Response('cloud timeout', { status: 524 });
     const controlled = createControlled524Response(original);
@@ -94,6 +100,7 @@ test('matches only the streaming chat-completions generation request', () => {
 test('fetch interceptor transforms direct and structured 524 but leaves other responses alone', async () => {
     const calls = [];
     const marks = [];
+    let requestStarts = 0;
     const responses = [
         new Response('timeout', { status: 524 }),
         responseFromChunks(['data: {"error":{"status":524}}\n\n']),
@@ -108,6 +115,7 @@ test('fetch interceptor transforms direct and structured 524 but leaves other re
     };
     const uninstall = installGenerationFetchInterceptor(target, {
         shouldIntercept: () => true,
+        onRequestStarted: () => { requestStarts += 1; },
         on524: kind => marks.push(kind),
     });
     const init = { method: 'POST', body: JSON.stringify({ stream: true }) };
@@ -120,6 +128,7 @@ test('fetch interceptor transforms direct and structured 524 but leaves other re
 
     assert.equal(non524.status, 500);
     assert.deepEqual(marks, ['http', 'sse']);
+    assert.equal(requestStarts, 3);
     assert.equal(calls.length, 3);
     uninstall();
 });
@@ -156,4 +165,60 @@ test('fetch interceptor preserves 429, empty 200 responses and network errors', 
         error => error === networkError,
     );
     assert.deepEqual(marks, []);
+});
+
+test('fetch interceptor rechecks eligibility after a pending response returns', async () => {
+    let resolveFetch;
+    let enabled = true;
+    const marks = [];
+    const target = {
+        location: { href: 'https://example.test/' },
+        fetch() {
+            return new Promise(resolve => { resolveFetch = resolve; });
+        },
+    };
+    installGenerationFetchInterceptor(target, {
+        shouldIntercept: () => enabled,
+        on524: kind => marks.push(kind),
+    });
+    const init = { method: 'POST', body: JSON.stringify({ stream: true }) };
+
+    const pending = target.fetch('/api/backends/chat-completions/generate', init);
+    enabled = false;
+    resolveFetch(new Response('timeout', { status: 524 }));
+    const response = await pending;
+
+    assert.equal(response.status, 524);
+    assert.equal(await response.text(), 'timeout');
+    assert.deepEqual(marks, []);
+});
+
+test('fetch interceptor announces only eligible streaming requests at dispatch time', async () => {
+    let enabled = true;
+    let starts = 0;
+    const target = {
+        location: { href: 'https://example.test/' },
+        fetch: async () => new Response('ok'),
+    };
+    installGenerationFetchInterceptor(target, {
+        shouldIntercept: () => enabled,
+        onRequestStarted: () => { starts += 1; },
+        on524: () => {},
+    });
+
+    await target.fetch('/api/backends/chat-completions/generate', {
+        method: 'POST',
+        body: JSON.stringify({ stream: true }),
+    });
+    await target.fetch('/api/backends/chat-completions/generate', {
+        method: 'POST',
+        body: JSON.stringify({ stream: false }),
+    });
+    enabled = false;
+    await target.fetch('/api/backends/chat-completions/generate', {
+        method: 'POST',
+        body: JSON.stringify({ stream: true }),
+    });
+
+    assert.equal(starts, 1);
 });
