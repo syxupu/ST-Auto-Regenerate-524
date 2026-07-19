@@ -4,6 +4,12 @@
 
 A configurable SillyTavern UI extension that automatically runs a native Regenerate after a request produces no visible content for too long or returns an explicit upstream HTTP 524 response.
 
+## When this is useful
+
+Sometimes you press Send in SillyTavern, the model produces no text at all, and you wait a long time only to receive a 524 error. You may otherwise have to click Regenerate repeatedly yourself. This extension watches those stuck requests for you: if no visible answer or reasoning appears within your chosen time, it stops that request, waits briefly, and automatically runs Regenerate. An explicit upstream 524 starts the same retry flow.
+
+In plain terms, keep using SillyTavern normally. If the model starts replying in time, the extension does nothing. It steps in only when a request stays completely silent for too long or explicitly returns 524.
+
 ## Features
 
 - Detects both a direct HTTP `524` response and a structured SSE error with `error.status = 524`.
@@ -20,11 +26,9 @@ A configurable SillyTavern UI extension that automatically runs a native Regener
 
 ## Requirements
 
-- SillyTavern 1.13.4 through 1.18.0 (newer releases are supported on a best-effort basis).
+- SillyTavern 1.13.4 through 1.18.0.
 - Chat Completions streaming enabled (`stream_openai=true`).
 - The 524 response or streaming request must reach the browser.
-
-This extension does not send heartbeats, modify Caddy/Cloudflare, extend proxy timeouts, or install a server plugin.
 
 ## One-click installation
 
@@ -43,10 +47,12 @@ This extension does not send heartbeats, modify Caddy/Cloudflare, extend proxy t
 Open **Extensions**, then expand **Auto Regenerate on 524** in the left column.
 
 - **Enable extension**: turns automatic 524/no-output handling on or off without unloading the extension.
-- **Regenerate after no output**: an integer from 0 to 3600 seconds; default `60`. `0` disables proactive timeouts while keeping 524 handling. Changes apply to the next request and do not restart the current timer.
-- **Regenerate delay**: an integer from 1 to 3600 seconds; default `3`.
+- **Time before a silent request is considered stuck (UI label: Regenerate after no output)**: the maximum time from the actual request being sent until the extension decides that the model has not started responding. The first visible answer character or reasoning content immediately disarms this timer; a later slowdown or pause will not trigger Regenerate. Enter 0–3600 seconds; default `60`. `0` disables proactive no-output detection while keeping explicit 524 handling. Changes apply to the next request and do not restart the current timer.
+- **Pause after failure before retrying (UI label: Regenerate delay)**: the buffer between the extension confirming a no-output timeout or receiving a 524 and actually starting the next Regenerate request. Enter 1–3600 seconds; default `3`. This setting does not extend the no-output cutoff above.
 - **Maximum automatic regenerations**: an integer from 0 to 100; `0` means unlimited.
 - **Interface language**: follow SillyTavern automatically, or force 中文/English. Changes apply immediately and persist across reloads.
+
+For example, with “Regenerate after no output” set to `60` seconds and “Regenerate delay” set to `3` seconds, 60 seconds of complete silence causes the extension to stop the request. It then waits 3 more seconds before starting automatic Regenerate attempt 1. The first setting answers “how long until this is considered stuck?”; the second answers “once it is stuck, how long until the next try?”.
 
 After a 524 or no-output timeout is detected, the status box displays the current automatic Regenerate attempt. During the configured delay it shows `elapsed / total` seconds. When the Regenerate request is actually sent, the timer resets to zero and tracks how long that request has been waiting. The original user request and manual Regenerate actions are not counted. The status returns to idle after success, cancellation, stopping, or retry exhaustion.
 
