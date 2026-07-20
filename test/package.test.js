@@ -10,6 +10,7 @@ test('manifest exposes an installable, auto-updating SillyTavern 1.13.4+ extensi
     assert.equal(manifest.js, 'index.js');
     assert.equal(manifest.css, 'style.css');
     assert.equal(manifest.version, packageJson.version);
+    assert.equal(manifest.version, '1.4.0');
     assert.equal(manifest.minimum_client_version, '1.13.4');
     assert.equal(manifest.auto_update, true);
     assert.equal(manifest.homePage, 'https://github.com/syxupu/ST-Auto-Regenerate-524');

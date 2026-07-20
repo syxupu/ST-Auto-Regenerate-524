@@ -9,7 +9,7 @@ import {
     SETTINGS_KEY,
 } from '../lib/settings.js';
 
-test('settings default to enabled, 60-second no-output, three-second delay and unlimited retries', () => {
+test('settings default to enabled with streaming guard, 60-second no-output, three-second delay and unlimited retries', () => {
     assert.deepEqual(normalizeSettings(), DEFAULT_SETTINGS);
 
     const store = {};
@@ -21,12 +21,14 @@ test('settings default to enabled, 60-second no-output, three-second delay and u
 test('settings normalize types, integer values, ranges and language', () => {
     assert.deepEqual(normalizeSettings({
         enabled: false,
+        forceStreaming: false,
         noOutputTimeoutSeconds: 90.9,
         retryDelaySeconds: 9.8,
         maxRetries: '12',
         language: 'zh',
     }), {
         enabled: false,
+        forceStreaming: false,
         noOutputTimeoutSeconds: 90,
         retryDelaySeconds: 9,
         maxRetries: 12,
@@ -35,12 +37,14 @@ test('settings normalize types, integer values, ranges and language', () => {
 
     assert.deepEqual(normalizeSettings({
         enabled: 'false',
+        forceStreaming: 'false',
         noOutputTimeoutSeconds: -50,
         retryDelaySeconds: -50,
         maxRetries: 9999,
         language: 'de',
     }), {
         enabled: true,
+        forceStreaming: true,
         noOutputTimeoutSeconds: 0,
         retryDelaySeconds: 1,
         maxRetries: 100,

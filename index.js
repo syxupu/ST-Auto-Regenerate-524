@@ -17,6 +17,7 @@ import {
 import { extension_settings } from '/scripts/extensions.js';
 import { selected_group } from '/scripts/group-chats.js';
 import { power_user } from '/scripts/power-user.js';
+import { getContext } from '/scripts/st-context.js';
 
 import { installGenerationFetchInterceptor } from './lib/fetch-interceptor.js';
 import { getStrings } from './lib/i18n.js';
@@ -24,6 +25,7 @@ import { AutoRegenerate524Controller } from './lib/retry-controller.js';
 import { createRuntimeStatusRelay } from './lib/runtime-status.js';
 import { ensureSettingsStore } from './lib/settings.js';
 import { mountSettingsPanel } from './lib/settings-ui.js';
+import { ensureStreamingEnabled } from './lib/streaming-guard.js';
 
 const INSTANCE_KEY = Symbol.for('ST-Auto-Regenerate-524.instance');
 
@@ -32,6 +34,15 @@ if (!globalThis[INSTANCE_KEY]) {
     const settings = settingsResult.settings;
     if (settingsResult.changed) saveSettingsDebounced();
     const runtimeStatusRelay = createRuntimeStatusRelay();
+
+    const ensureStreaming = () => {
+        if (!settings.enabled || !settings.forceStreaming) return false;
+        return ensureStreamingEnabled({
+            chatCompletionSettings: getContext()?.chatCompletionSettings,
+            streamToggle: document.getElementById('stream_toggle'),
+            saveSettings: saveSettingsDebounced,
+        });
+    };
 
     const getCurrentStrings = () => getStrings(
         settings.language,
@@ -57,6 +68,7 @@ if (!globalThis[INSTANCE_KEY]) {
         setAutoContinueEnabled: value => { power_user.auto_continue.enabled = value; },
         getSettings: () => settings,
         onStatusChange: status => runtimeStatusRelay.publish(status),
+        ensureStreaming,
         notifyRetry: (attempt, delayMs, failureKind, noOutputTimeoutMs) => {
             const strings = getCurrentStrings();
             globalThis.toastr?.info(strings.retryNotice({
@@ -80,6 +92,11 @@ if (!globalThis[INSTANCE_KEY]) {
     });
 
     controller.install();
+    ensureStreaming();
+
+    const streamToggle = document.getElementById('stream_toggle');
+    const onStreamToggleChanged = () => queueMicrotask(ensureStreaming);
+    streamToggle?.addEventListener('change', onStreamToggleChanged);
 
     const uninstallFetchInterceptor = installGenerationFetchInterceptor(globalThis, {
         shouldIntercept: () => controller.canInterceptRequest(),
@@ -98,9 +115,12 @@ if (!globalThis[INSTANCE_KEY]) {
 
     void mountSettingsPanel({
         settings,
-        onSettingsChanged: () => {
+        onSettingsChanged: key => {
             saveSettingsDebounced();
             controller.onSettingsChanged();
+            if (key === 'enabled' || key === 'forceStreaming') {
+                ensureStreaming();
+            }
         },
     }).then(settingsUi => {
         if (globalThis[INSTANCE_KEY] === instance) {
@@ -117,6 +137,7 @@ if (!globalThis[INSTANCE_KEY]) {
         controller.cancel('pagehide');
         controller.uninstall();
         uninstallFetchInterceptor();
+        streamToggle?.removeEventListener('change', onStreamToggleChanged);
         instance.unsubscribeRuntimeStatus?.();
         instance.settingsUi?.cleanup();
         delete globalThis[INSTANCE_KEY];

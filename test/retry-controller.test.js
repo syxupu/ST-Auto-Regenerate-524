@@ -50,6 +50,7 @@ function createHarness({
     const exhausted = [];
     const retryReasons = [];
     const statuses = [];
+    const streamingGuards = [];
     let currentChatId = 'chat-a';
     let currentCharacterId = 'character-a';
     let currentGroupId = groupId;
@@ -65,6 +66,7 @@ function createHarness({
         ...(settings ? { getSettings: () => settings } : {}),
         ...(now ? { now } : {}),
         onStatusChange: status => statuses.push(status),
+        ensureStreaming: () => streamingGuards.push(Date.now()),
         getChat: () => chat,
         getChatId: () => currentChatId,
         getCharacterId: () => currentCharacterId,
@@ -143,6 +145,7 @@ function createHarness({
         exhausted,
         retryReasons,
         statuses,
+        streamingGuards,
         getAutoContinueEnabled: () => autoContinueEnabled,
         setChatId(value) { currentChatId = value; },
         setCharacterId(value) { currentCharacterId = value; },
@@ -506,4 +509,14 @@ test('group, Continue, Swipe, quiet, dry-run and automatic generations are exclu
     assert.equal(harness.controller.canInterceptRequest(), false);
     harness.eventSource.emit(eventTypes.GENERATION_STARTED, 'normal', { automatic_trigger: true }, false);
     assert.equal(harness.controller.canInterceptRequest(), false);
+    assert.equal(harness.streamingGuards.length, 0);
+});
+
+test('streaming guard runs for eligible Normal and every Regenerate attempt', async () => {
+    const harness = createHarness({ delayMs: 1, outcomes: ['524', 'success'] });
+    failInitialAttempt(harness);
+
+    await waitFor(() => harness.controller.session === null);
+
+    assert.equal(harness.streamingGuards.length, 3);
 });

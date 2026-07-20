@@ -13,6 +13,7 @@ In plain terms, keep using SillyTavern normally. If the model starts replying in
 ## Features
 
 - Detects both a direct HTTP `524` response and a structured SSE error with `error.status = 524`.
+- Forces Chat Completions streaming by default and rechecks it at page load and before every Normal/Regenerate request, preventing `stream_openai=false` from disabling server-side SSE heartbeats.
 - Watches from the moment a streaming request is sent and stops it when no visible answer or reasoning arrives for `60` seconds by default.
 - Waits for a configurable delay (3 seconds by default), then calls SillyTavern's native `Generate('regenerate')` flow.
 - Rebuilds the character card, chat history, World Info, and extension prompts for every retry.
@@ -27,7 +28,7 @@ In plain terms, keep using SillyTavern normally. If the model starts replying in
 ## Requirements
 
 - SillyTavern 1.13.4 through 1.18.0.
-- Chat Completions streaming enabled (`stream_openai=true`).
+- To wait through Cloudflare, the SillyTavern server or reverse proxy must be able to emit SSE heartbeats while it waits for the upstream first byte. This frontend extension keeps requests streaming, but cannot add heartbeats to a server that does not implement them.
 - The 524 response or streaming request must reach the browser.
 
 ## One-click installation
@@ -47,6 +48,7 @@ In plain terms, keep using SillyTavern normally. If the model starts replying in
 Open **Extensions**, then expand **Auto Regenerate on 524** in the left column.
 
 - **Enable extension**: turns automatic 524/no-output handling on or off without unloading the extension.
+- **Force Chat Completions streaming**: enabled by default. The extension keeps `stream_openai` set to `true`, allowing server-side SSE heartbeats to reach the browser. If disabled, a non-streaming request may time out at Cloudflare while waiting for the complete upstream response.
 - **Time before a silent request is considered stuck (UI label: Regenerate after no output)**: the maximum time from the actual request being sent until the extension decides that the model has not started responding. The first visible answer character or reasoning content immediately disarms this timer; a later slowdown or pause will not trigger Regenerate. Enter 0–3600 seconds; default `60`. `0` disables proactive no-output detection while keeping explicit 524 handling. Changes apply to the next request and do not restart the current timer.
 - **Pause after failure before retrying (UI label: Regenerate delay)**: the buffer between the extension confirming a no-output timeout or receiving a 524 and actually starting the next Regenerate request. Enter 1–3600 seconds; default `3`. This setting does not extend the no-output cutoff above.
 - **Maximum automatic regenerations**: an integer from 0 to 100; `0` means unlimited.
@@ -65,6 +67,8 @@ Disabling the internal switch cancels a pending or active automatic retry, but d
 Every retry is a new API request and may be billed again. The retry limit counts automatic Regenerate calls only, not the original user request. When a finite limit is exhausted, the failed empty/partial reply is removed and SillyTavern's controls are restored.
 
 Status 524 and the configured no-output threshold retry automatically. HTTP 429/500, ordinary network failures, and user cancellation follow SillyTavern's normal error handling.
+
+`AbortError: The operation was aborted` in the browser does not necessarily mean an upstream 524. In the diagnosed configuration, `stream_openai=false` bypassed the SSE path, leaving the server nowhere to send its heartbeat. Cloudflare or the browser then cancelled the connection while it waited for the first response byte. The streaming guard fixes that configuration failure without changing the API endpoint, Mihomo, or other proxy settings.
 
 The `60`-second default is a warning threshold for the current target workflow, not a universal failure boundary for every model or provider. A small number of slow requests may still succeed after 60 seconds. Increase it to `90` or `105` seconds if you prefer a more conservative cutoff.
 
